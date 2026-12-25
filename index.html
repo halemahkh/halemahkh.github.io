@@ -27,7 +27,7 @@ async function open() {
   } catch { return say('الرابط غير مكتمل', 'انسخ الرابط كاملًا وافتحه مرة أخرى.'); }
   let data;
   try {
-    const res = await fetch('data.bin');
+    const res = await fetch('data.bin', { cache: 'no-cache' });
     if (!res.ok) throw 0;
     data = await res.arrayBuffer();
   } catch { return say('تعذّر تحميل الصفحة', 'تأكد من الاتصال بالإنترنت ثم حدّث الصفحة.'); }
