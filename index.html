@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>صفحة خاصة</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 24px; text-align: center; background: #17153f; color: #fff; font: 18px/1.7 "Segoe UI", Tahoma, sans-serif; }
+h1 { margin: 0; font-size: 26px; }
+p { margin: 8px 0 0; color: #b9c3ff; }
+</style>
+</head>
+<body>
+<main><h1 id="t">جارٍ فتح الصفحة…</h1><p id="p"></p></main>
+<script>
+// The page content is in data.bin, encrypted with AES-GCM. The key is the part of the link after #, which browsers never send to the server.
+const say = (t, p) => { document.getElementById('t').textContent = t; document.getElementById('p').textContent = p; };
+async function open() {
+  const s = location.hash.slice(1);
+  if (!s) return say('هذه صفحة خاصة', 'افتح الرابط الكامل كما وصلك.');
+  let key;
+  try {
+    const raw = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  } catch { return say('الرابط غير مكتمل', 'انسخ الرابط كاملًا وافتحه مرة أخرى.'); }
+  let data;
+  try {
+    const res = await fetch('data.bin');
+    if (!res.ok) throw 0;
+    data = await res.arrayBuffer();
+  } catch { return say('تعذّر تحميل الصفحة', 'تأكد من الاتصال بالإنترنت ثم حدّث الصفحة.'); }
+  let zip;
+  try {
+    zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12));
+  } catch { return say('الرابط غير صحيح', 'انسخ الرابط كاملًا وافتحه مرة أخرى.'); }
+  const html = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  document.open();
+  document.write(html);
+  document.close();
+}
+addEventListener('hashchange', () => location.reload());
+open();
+</script>
+</body>
+</html>
